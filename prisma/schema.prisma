@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid()) @db.Uuid
+  username      String    @unique
+  full_name     String
+  email         String    @unique
+  password      String
+  photo_profile String?
+  cover_image   String?
+  bio           String?
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  created_by    String?   @db.Uuid
+  updated_at    DateTime? @updatedAt @db.Timestamptz(6)
+  updated_by    String?   @db.Uuid
+
+  threads   Thread[]
+  replies   Reply[]
+  likes     Like[]
+
+  followers Follow[] @relation("UserFollowers")
+  following Follow[] @relation("UserFollowing")
+}
+
+model Follow {
+  id           String   @id @default(uuid()) @db.Uuid
+  followerId   String   @db.Uuid
+  followingId  String   @db.Uuid
+  createdAt    DateTime @default(now())
+
+  follower  User @relation("UserFollowing", fields: [followerId], references: [id])
+  following User @relation("UserFollowers", fields: [followingId], references: [id])
+
+  @@unique([followerId, followingId])
+  @@index([followingId])
+  @@index([followerId])
+}
+
+model Thread {
+  id                String   @id @default(uuid()) @db.Uuid
+  content           String
+  image             String?
+  number_of_replies Int      @default(0)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  created_by        String   @db.Uuid
+  updated_at        DateTime? @updatedAt @db.Timestamptz(6)
+  updated_by        String?   @db.Uuid
+
+  user    User   @relation(fields: [created_by], references: [id])
+  replies Reply[]
+  likes   Like[]
+}
+
+model Reply {
+  id         String   @id @default(uuid()) @db.Uuid
+  user_id    String   @db.Uuid
+  thread_id  String   @db.Uuid
+  image      String?
+  content    String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  created_by String   @db.Uuid
+  updated_at DateTime? @updatedAt @db.Timestamptz(6)
+  updated_by String?   @db.Uuid
+
+  user   User   @relation(fields: [user_id], references: [id])
+  thread Thread @relation(fields: [thread_id], references: [id])
+}
+
+model Like {
+  id         String   @id @default(uuid()) @db.Uuid
+  user_id    String   @db.Uuid
+  thread_id  String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  created_by String   @db.Uuid
+  updated_at DateTime? @updatedAt @db.Timestamptz(6)
+  updated_by String?   @db.Uuid
+
+  user   User   @relation(fields: [user_id], references: [id])
+  thread Thread @relation(fields: [thread_id], references: [id])
+}
